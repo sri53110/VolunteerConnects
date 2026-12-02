@@ -1,0 +1,74 @@
+<div class="stats dashboard-stats">
+  <div class="stat dashboard-stat"><span>{{ shifts|length }}</span>Open opportunities</div>
+  <div class="stat dashboard-stat"><span>{{ open_seats }}</span>Seats available</div>
+  <div class="stat dashboard-stat"><span>{{ my_upcoming|length }}</span>Your upcoming</div>
+  <div class="stat dashboard-stat"><span>{{ completed_events }}</span>Events completed</div>
+</div>
+
+{% if announcements %}
+<section class="card dashboard-announcements">
+  <div class="dashboard-section-heading">
+    <div><p class="eyebrow">From the team</p><h2>Latest updates</h2></div>
+  </div>
+  {% for a in announcements %}
+    <p class="note"><strong>{{ a.shift.title|default:"Community update" }}</strong> — {{ a.message }}
+      <small>{{ a.created_at|date:"d M H:i" }}</small></p>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="dashboard-opportunities">
+  <div class="dashboard-section-heading">
+    <div>
+      <p class="eyebrow">Make an impact</p>
+      <h2>Shifts to explore</h2>
+    </div>
+    <p class="muted">Choose a place to lend a hand. Your spot is confirmed when you join.</p>
+  </div>
+  <div class="grid dashboard-shift-grid">
+    {% for s in shifts %}
+    <article class="card shift dashboard-shift-card {% if s.vacancies == 0 %}full{% endif %}">
+      <div class="dashboard-card-topline">
+        <div class="row">
+          <span class="chip dashboard-zone-chip">{{ s.zone.name }}</span>
+          {% if s.status == "draft" %}<span class="chip warn">Draft</span>{% endif %}
+          {% if s.overbooked_by %}<span class="chip bad">Over capacity by {{ s.overbooked_by }}</span>{% endif %}
+        </div>
+        <span class="dashboard-card-mark" aria-hidden="true">✦</span>
+      </div>
+      <p class="dashboard-event-name">{{ s.event.name }}</p>
+      <h3><a href="{% url 'shift_detail' s.pk %}">{{ s.title }}</a></h3>
+      <p class="muted dashboard-shift-time">{{ s.start|date:"D d M, H:i" }} – {{ s.end|date:"H:i" }}</p>
+      <div class="dashboard-capacity">
+        <div class="dashboard-capacity-label"><span>Availability</span><strong>{{ s.vacancies }} of {{ s.capacity }} spots</strong></div>
+        <div class="meter" aria-label="Seats filled"><i style="width: {% widthratio s.active_count s.capacity 100 %}%"></i></div>
+      </div>
+      <div class="dashboard-card-footer">
+        {% if s.status == "published" %}
+          {% if s.my_signup %}
+            <span class="dashboard-confirmed"><span aria-hidden="true">✓</span> You're confirmed</span>
+            <form method="post" action="{% url 'withdraw' s.my_signup.pk %}">{% csrf_token %}
+              <button class="btn ghost sm">Withdraw</button>
+            </form>
+          {% elif profile.role == "volunteer" and s.vacancies > 0 %}
+            <form method="post" action="{% url 'signup' s.pk %}">{% csrf_token %}
+              <button class="btn dashboard-join-btn">Join shift <span aria-hidden="true">→</span></button>
+            </form>
+          {% elif profile.role == "volunteer" %}
+            <button class="btn dashboard-join-btn" disabled>Fully booked</button>
+          {% else %}
+            <a class="dashboard-details-link" href="{% url 'shift_detail' s.pk %}">View details <span aria-hidden="true">→</span></a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </article>
+    {% empty %}
+    <div class="card empty dashboard-empty">
+      <span class="dashboard-empty-icon" aria-hidden="true">✦</span>
+      <h3>No shifts match yet</h3>
+      <p class="muted">Try another search or clear your filters{% if profile.is_manager %}, or create the first shift{% endif %}.</p>
+      {% if profile.is_manager %}<a class="btn" href="{% url 'shift_create' %}">Create a shift</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>

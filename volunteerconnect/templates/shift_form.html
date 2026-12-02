@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}New shift{% endblock %}
+{% block content %}
+<div class="shift-page shift-form-page">
+  <a class="muted shift-back" href="{% url 'dashboard' %}"><span aria-hidden="true">←</span> All shifts</a>
+  <form method="post" class="card shift-form-card">
+    {% csrf_token %}
+    <p class="eyebrow">Make it happen</p>
+    <h1>Publish a shift</h1>
+    <p class="muted">Share a clear, welcoming opportunity with your volunteer community.</p>
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label>{{ field.label }} {{ field }}</label>
+      {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+    {% endfor %}
+    <button class="btn block">Publish shift</button>
+  </form>
+</div>
+{% endblock %}
