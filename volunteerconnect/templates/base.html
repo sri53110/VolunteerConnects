@@ -1,0 +1,39 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}VolunteerConnect{% endblock %} · Live Shift Planner</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+<header class="nav">
+  <a class="brand" href="{% url 'dashboard' %}"><span class="logo">VC</span> VolunteerConnect</a>
+  <nav>
+    {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}">Dashboard</a>
+      {% if profile.is_manager %}
+        <a href="{% url 'shift_create' %}">New shift</a>
+        <a href="{% url 'audit' %}">Audit</a>
+      {% endif %}
+      <span class="who">{{ user.get_username }} · <em>{{ profile.get_role_display }}</em></span>
+      <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="btn ghost sm">Log out</button></form>
+    {% else %}
+      <a href="{% url 'login' %}">Log in</a>
+      <a class="btn sm" href="{% url 'register' %}">Join as volunteer</a>
+    {% endif %}
+  </nav>
+</header>
+<main class="wrap">
+  {% if messages %}
+    <div class="toasts" role="status">
+      {% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}
+    </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="foot">Synthetic demo data only · No personal, health, financial or address data is collected.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

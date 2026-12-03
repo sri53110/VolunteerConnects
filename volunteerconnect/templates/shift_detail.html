@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}{{ shift.title }}{% endblock %}
+{% block content %}
+<div class="shift-page">
+  <a class="muted shift-back" href="{% url 'dashboard' %}"><span aria-hidden="true">←</span> All shifts</a>
+
+  <section class="shift-detail-hero">
+    <div class="shift-detail-copy">
+      <p class="eyebrow">{{ shift.event.name }} <span>·</span> {{ shift.zone.name }}</p>
+      <h1>{{ shift.title }}</h1>
+      <p class="shift-detail-date">{{ shift.start|date:"l, d F Y" }} <span>·</span> {{ shift.start|date:"H:i" }} – {{ shift.end|date:"H:i" }}</p>
+      {% if shift.event.description %}<p class="shift-event-description">{{ shift.event.description }}</p>{% endif %}
+      <div class="row shift-detail-tags">
+        <span class="chip {{ shift.status }}">{{ shift.get_status_display }}</span>
+        <span class="chip">{{ shift.zone.name }}</span>
+      </div>
+    </div>
+    <aside class="shift-seat-panel">
+      <span class="shift-seat-kicker">Your place in the community</span>
+      <strong class="shift-seat-count">{{ shift.vacancies }}</strong>
+      <span class="shift-seat-caption">of {{ shift.capacity }} spots available</span>
+      <div class="meter" aria-label="Seats filled"><i style="width: {% widthratio shift.active_count shift.capacity 100 %}%"></i></div>
+      {% if shift.overbooked_by %}<p class="chip bad">Over capacity by {{ shift.overbooked_by }}</p>{% endif %}
+      {% if shift.status == "published" and profile.role == "volunteer" %}
+        {% if my_signup %}
+          <div class="shift-confirmed"><span aria-hidden="true">✓</span> You're confirmed</div>
+        {% elif shift.vacancies > 0 %}
+          <form method="post" action="{% url 'signup' shift.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn shift-join-btn">Join this shift <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="shift-instant-note">Instant confirmation · No approval needed</p>
+        {% else %}
+          <p class="shift-full-note">This shift is fully booked.</p>
+        {% endif %}
+        {% if my_signup %}
+          <form method="post" action="{% url 'withdraw' my_signup.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn ghost shift-withdraw-btn">Withdraw</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </aside>
+    <div class="shift-hero-glow" aria-hidden="true"></div>
+  </section>
+
+  <section class="card shift-roster-card">
+    <div class="shift-section-heading">
+      <div>
+        <p class="eyebrow">Who's making it happen</p>
+        <h2>{% if can_manage %}Volunteer roster{% else %}Your signup{% endif %}</h2>
+      </div>
+      <span class="shift-roster-count">{{ signups|length }} joined</span>
+    </div>
+    <div class="shift-table-wrap">
+      <table class="shift-roster-table">
+        <thead><tr><th>Volunteer</th><th>Status</th>{% if can_manage %}<th>Attendance</th><th></th>{% endif %}</tr></thead>
+        <tbody>
+        {% for s in signups %}
+        <tr>
+          <td><span class="shift-avatar" aria-hidden="true">{{ s.volunteer.name|first|upper }}</span>{{ s.volunteer.name }}</td>
+          <td><span class="chip {{ s.status }}">{{ s.get_status_display }}</span></td>
+          {% if can_manage %}
+          <td>
+            {% if s.status == "approved" %}
+              <form method="post" action="{% url 'attendance' s.pk %}" class="inline">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <input type="hidden" name="present" value="{% if s.attendance.present %}0{% else %}1{% endif %}">
+                <button class="btn ghost sm">{% if s.attendance.present %}Present ✓{% else %}Mark present{% endif %}</button>
+              </form>
+            {% else %}—{% endif %}
+          </td>
+          <td class="actions">
+            {% if s.status == "pending" or s.status == "approved" %}
+              <form method="post" action="{% url 'withdraw' s.pk %}" class="inline">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button class="btn ghost sm">Remove</button>
+              </form>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}<tr><td colspan="4" class="muted shift-empty-row">Nobody has joined yet. Be the first!</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if can_manage %}
+  <section class="grid two shift-management-grid">
+    <form class="card shift-management-card" method="post" action="{% url 'assign' shift.pk %}">{% csrf_token %}
+      <p class="eyebrow">Roster tools</p>
+      <h3>Invite a volunteer</h3>
+      <select name="volunteer" required aria-label="Choose a volunteer to assign">
+        <option value="">Choose volunteer…</option>
+        {% for v in assignable %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}
+      </select>
+      <button class="btn">Confirm assignment</button>
+      <p class="muted">Assignments are confirmed immediately; shift capacity is respected.</p>
+    </form>
+
+    <form class="card shift-management-card" method="post" action="{% url 'announce' shift.pk %}">{% csrf_token %}
+      <p class="eyebrow">Keep everyone informed</p>
+      <h3>Share an update</h3>
+      <textarea name="message" maxlength="300" rows="3" required aria-label="Announcement message"></textarea>
+      <button class="btn">Post update</button>
+    </form>
+
+    {% if is_manager %}
+    <form class="card shift-management-card" method="post" action="{% url 'capacity' shift.pk %}">{% csrf_token %}
+      <p class="eyebrow">Capacity</p>
+      <h3>Manage available spots</h3>
+      <input type="number" name="capacity" min="1" max="500" value="{{ shift.capacity }}" required aria-label="Shift capacity">
+      <button class="btn">Save capacity</button>
+      <p class="muted">Existing signups are kept in the audit history.</p>
+    </form>
+    <div class="card shift-management-card">
+      <p class="eyebrow">Publishing</p>
+      <h3>Shift status</h3>
+      {% if shift.status == "draft" %}
+        <form method="post" action="{% url 'shift_status' shift.pk %}">{% csrf_token %}
+          <input type="hidden" name="status" value="published"><button class="btn">Publish shift</button>
+        </form>
+      {% elif shift.status == "published" %}
+        <form method="post" action="{% url 'shift_status' shift.pk %}">{% csrf_token %}
+          <input type="hidden" name="status" value="cancelled"><button class="btn ghost">Cancel shift</button>
+        </form>
+      {% else %}<p class="muted">This shift is cancelled.</p>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% if history %}
+  <section class="card shift-history-card">
+    <div class="shift-section-heading"><div><p class="eyebrow">Accountability</p><h2>Recent changes</h2></div></div>
+    <div class="shift-table-wrap">
+      <table>
+        <thead><tr><th>When</th><th>Action</th><th>Result</th><th>Old → New</th></tr></thead>
+        <tbody>{% for h in history %}
+          <tr><td>{{ h.created_at|date:"d M H:i:s" }}</td><td>{{ h.action }}</td>
+            <td><span class="chip {{ h.result }}">{{ h.result }}</span></td><td>{{ h.old_state }} → {{ h.new_state }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  {% if announcements %}
+  <section class="card shift-announcements-card"><p class="eyebrow">From the team</p><h2>Shift updates</h2>
+    {% for a in announcements %}<p class="note">{{ a.message }} <small>{{ a.author.name }} · {{ a.created_at|date:"d M H:i" }}</small></p>{% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

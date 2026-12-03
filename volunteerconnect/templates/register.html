@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Join{% endblock %}
+{% block content %}
+<form method="post" class="card narrow">
+  {% csrf_token %}
+  <h2>Join as a volunteer</h2>
+  <p class="muted">Only a username and password are needed. Elevated roles are granted by an administrator.</p>
+  {% for field in form %}
+    <label>{{ field.label }} {{ field }}</label>
+    {% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}
+  {% endfor %}
+  <button class="btn block">Create account</button>
+</form>
+{% endblock %}

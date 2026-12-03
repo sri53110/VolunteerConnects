@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Live Shift Planner</p>
+  <h1>Coordinate volunteers.<br><span class="grad">Join instantly. See live availability.</span></h1>
+  <p class="lead">Publish shifts, join the events that matter to you, and watch availability update live across every open browser.</p>
+</section>
+<form method="post" class="card narrow">
+  {% csrf_token %}
+  <h2>Welcome back</h2>
+  {{ form.non_field_errors }}
+  <label>Username {{ form.username }}</label>
+  <label>Password {{ form.password }}</label>
+  {% if form.errors %}<p class="err">Check your username and password.</p>{% endif %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn block">Log in</button>
+  <p class="muted">New here? <a href="{% url 'register' %}">Create a volunteer account</a></p>
+</form>
+{% endblock %}

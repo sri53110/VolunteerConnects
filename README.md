@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # VolunteerConnect – Live Shift Planner
 
 A Django web application for community organisations to coordinate volunteers, events, zones, shift applications and live schedule updates.
@@ -27,3 +28,7 @@ py manage.py migrate
 py manage.py createsuperuser
 py manage.py seed_demo_data
 py manage.py runserver
+=======
+# VolunteerConnects
+VolunteerConnect is a web-based platform that connects volunteers with community organizations by helping them discover events, explore available shifts, and apply for volunteering opportunities.  It provides organizers with a dashboard to manage events, volunteer applications, schedules, and shift availability efficiently.
+>>>>>>> 7decac5dad868642f18f494d5487320777de2e32

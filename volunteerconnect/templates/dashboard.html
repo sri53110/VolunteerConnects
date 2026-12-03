@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+  <section class="dashboard-hero">
+    <div class="dashboard-hero-copy">
+      <p class="eyebrow">{{ profile.get_role_display }} · VolunteerConnect</p>
+      <h1>Make a little time<br><span>mean a lot.</span></h1>
+      <p>Find a shift that fits, meet your community, and make an impact. Signups are confirmed instantly.</p>
+    </div>
+    <div class="dashboard-hero-aside">
+      <div id="live-status" class="pill live dashboard-live" aria-live="polite">
+        <span class="dot"></span>
+        <span id="live-label">Live</span>
+        <span class="dashboard-live-divider">·</span>
+        updated <strong id="last-update">{{ now|time:"H:i:s" }}</strong>
+      </div>
+      {% if profile.is_manager %}
+        <a class="btn dashboard-create-btn" href="{% url 'shift_create' %}">＋ Create a shift</a>
+      {% endif %}
+    </div>
+    <div class="dashboard-orb dashboard-orb-one" aria-hidden="true"></div>
+    <div class="dashboard-orb dashboard-orb-two" aria-hidden="true"></div>
+  </section>
+
+  <form method="get" class="filters card dashboard-filters" role="search">
+    <label class="dashboard-search">
+      <span>Find a shift</span>
+      <input name="q" value="{{ q }}" placeholder="Try cleanup, food drive…" maxlength="80" aria-label="Search shifts">
+    </label>
+    <label class="dashboard-zone-filter">
+      <span>Area</span>
+      <select name="zone" aria-label="Filter by zone">
+        <option value="">All zones</option>
+        {% for z in zones %}<option value="{{ z.id }}" {% if zone_id == z.id|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn dashboard-filter-btn">Explore shifts</button>
+    {% if q or zone_id %}<a class="btn ghost dashboard-clear-btn" href="{% url 'dashboard' %}">Clear</a>{% endif %}
+  </form>
+
+  <div id="live-region" class="dashboard-live-region" data-version="{{ version }}" data-url="{% url 'live_shifts' %}">
+    {% include "_live_region.html" %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/live.js' %}" defer></script>{% endblock %}
